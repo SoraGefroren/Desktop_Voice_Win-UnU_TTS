@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -36,15 +37,19 @@ namespace VnEmoteVoice.Console
         private int _currentSegmentIndex = 0;
         private bool _isPlaying = false;
         private bool _isPaused = false;
+        private bool _autoScrollEnabled = true;
         private string _fullPlainText = string.Empty;
         /// <summary>Flag para ignorar TextChanged cuando el cambio es programático (resaltado de segmento).</summary>
         private bool _isHighlighting = false;
         /// <summary>Flag que indica si el usuario hizo clic en un segmento para forzar un salto inmediato.</summary>
         private bool _jumpRequested = false;
-        /// <summary>Flag que indica si alguna configuración cambió mientras la reproducción estaba pausada.</summary>
-        private bool _settingsChangedWhilePaused = false;
         /// <summary>Temporizador para amortiguar (debounce) eventos de sliders durante la reproducción.</summary>
         private System.Windows.Threading.DispatcherTimer? _sliderDebounceTimer;
+        /// <summary>Control de cancelación y tarea activa para serializar la reproducción y evitar bucles concurrentes.</summary>
+        private CancellationTokenSource? _playbackCts;
+        private Task? _playbackTask;
+        private int _tempFileCounter = 0;
+        private static readonly string TempAudioDir = Path.Combine(Path.GetTempPath(), "VnEmoteVoice");
 
         /// <summary>Ruta al archivo .onnx del modelo Piper externo seleccionado por el usuario.</summary>
         private string _piperOnnxPath = string.Empty;
@@ -65,6 +70,7 @@ namespace VnEmoteVoice.Console
             ApplyLanguageToUI();
             LoadLanguagesAndDefaultVoice();
             SetInitialText(LocalizationManager.GetString("Editor_WelcomeText"));
+            UpdateEditorFooterButtonsState();
         }
 
         private void SetInitialText(string text)
@@ -287,8 +293,7 @@ namespace VnEmoteVoice.Console
 
             if (_isPaused)
             {
-                // Si está en pausa, marcamos que hubo un cambio para re-sintetizar al reanudar
-                _settingsChangedWhilePaused = true;
+                // Si está en pausa, al reanudar siempre se re-sintetiza el segmento actual
                 _voiceManager.StopAudio();
                 return;
             }
@@ -680,6 +685,7 @@ namespace VnEmoteVoice.Console
             if (_isPlaying)
             {
                 _isPlaying = false;
+                _playbackCts?.Cancel();
                 _voiceManager.StopAudio();
                 ResetToNeutralState();
             }
@@ -702,20 +708,12 @@ namespace VnEmoteVoice.Console
         {
             if (_isPlaying && _isPaused)
             {
-                if (_settingsChangedWhilePaused)
-                {
-                    _settingsChangedWhilePaused = false;
-                    _isPaused = false;
-                    BtnPause.Content = "⏸";
-                    _jumpRequested = true;
-                    _voiceManager.StopAudio();
-                }
-                else
-                {
-                    _voiceManager.ResumeAudio();
-                    _isPaused = false;
-                    BtnPause.Content = "⏸";
-                }
+                // Al reanudar desde pausa, siempre reiniciar el segmento en el que se quedó
+                _isPaused = false;
+                BtnPause.Content = "⏸";
+                _jumpRequested = true;
+                _voiceManager.StopAudio();
+                UpdateEditorFooterButtonsState();
                 return;
             }
 
@@ -731,6 +729,28 @@ namespace VnEmoteVoice.Console
             _segments = EmotionAnalyzer.SegmentAndAnalyze(_fullPlainText);
             if (_segments.Count == 0) return;
 
+            // Si había un bucle de reproducción anterior terminando (tras Stop o edición), cancelarlo y esperarlo
+            // antes de iniciar uno nuevo para evitar accesos simultáneos a archivos temporales.
+            if (_playbackTask != null && !_playbackTask.IsCompleted)
+            {
+                BtnPlay.IsEnabled = false;
+                try
+                {
+                    _playbackCts?.Cancel();
+                    _voiceManager.StopAudio();
+                    await _playbackTask;
+                }
+                catch { }
+                finally
+                {
+                    BtnPlay.IsEnabled = true;
+                }
+            }
+
+            _playbackCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _playbackCts = cts;
+
             _isPlaying = true;
             _currentSegmentIndex = 0;
             _jumpRequested = false;
@@ -738,17 +758,22 @@ namespace VnEmoteVoice.Console
             BtnPlay.Visibility = Visibility.Collapsed;
             PanelPauseStop.Visibility = Visibility.Visible;
             _isPaused = false;
+            UpdateEditorFooterButtonsState();
 
-            await PlaySegmentsLoop();
+            _playbackTask = PlaySegmentsLoop(cts, cts.Token);
+            await _playbackTask;
         }
 
-        private async Task PlaySegmentsLoop()
+        private async Task PlaySegmentsLoop(CancellationTokenSource sessionCts, CancellationToken token)
         {
             int segmentsPlayedCount = 0;
+            string? previousTempPath = null;
 
             try
             {
-                while (_currentSegmentIndex < _segments.Count && _isPlaying)
+                Directory.CreateDirectory(TempAudioDir);
+
+                while (_currentSegmentIndex < _segments.Count && _isPlaying && !token.IsCancellationRequested)
                 {
                     _jumpRequested = false;
                     int activeIndex = _currentSegmentIndex;
@@ -763,7 +788,6 @@ namespace VnEmoteVoice.Console
                     if (!ValidateReadyToSynthesize())
                     {
                         _isPlaying = false;
-                        ResetToNeutralState();
                         break;
                     }
 
@@ -788,11 +812,22 @@ namespace VnEmoteVoice.Console
 
                     HighlightSegment(activeIndex);
 
-                    // Búfer circular de archivos temporales (máximo 5 archivos reciclados) para no llenar el disco ni saturar manejadores
-                    string tempPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"segment_{activeIndex % 5}.wav");
+                    // Liberar el reproductor de audio antes de sintetizar y eliminar el archivo temporal anterior
+                    _voiceManager.StopAudio();
+                    if (!string.IsNullOrEmpty(previousTempPath))
+                    {
+                        try { if (File.Exists(previousTempPath)) File.Delete(previousTempPath); } catch { }
+                        previousTempPath = null;
+                    }
+
+                    // Usar un nombre único por síntesis en la carpeta temporal del sistema para evitar colisiones de bloqueo
+                    int fileId = Interlocked.Increment(ref _tempFileCounter);
+                    string tempPath = Path.Combine(TempAudioDir, $"segment_{fileId}.wav");
+                    previousTempPath = tempPath;
+
                     await _voiceManager.SynthesizeSpeechAsync(segment.Text, tempPath, selectedVoice, selectedLang, speed, pitch, volume);
 
-                    if (!_isPlaying) break;
+                    if (!_isPlaying || token.IsCancellationRequested) break;
                     if (_jumpRequested) continue;
 
                     // Asegurar que el texto resaltado esté visible justo antes de comenzar a reproducir
@@ -800,15 +835,22 @@ namespace VnEmoteVoice.Console
 
                     _voiceManager.PlayAudio(tempPath, volume);
 
-                    await Task.Delay(250);
-                    while (_voiceManager.IsPlaying && !_isPaused && _isPlaying && !_jumpRequested)
+                    try
                     {
-                        // Mantener el texto resaltado visible de forma continua durante la reproducción
-                        ScrollActiveSegmentIntoView(activeIndex);
-                        await Task.Delay(150);
+                        await Task.Delay(250, token);
+                        while (_voiceManager.IsPlaying && !_isPaused && _isPlaying && !_jumpRequested && !token.IsCancellationRequested)
+                        {
+                            // Mantener el texto resaltado visible de forma continua durante la reproducción
+                            ScrollActiveSegmentIntoView(activeIndex);
+                            await Task.Delay(150, token);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
                     }
 
-                    if (!_isPlaying) break;
+                    if (!_isPlaying || token.IsCancellationRequested) break;
 
                     if (_jumpRequested)
                     {
@@ -817,12 +859,20 @@ namespace VnEmoteVoice.Console
 
                     if (_isPaused)
                     {
-                        while (_isPaused && _isPlaying && !_jumpRequested)
+                        try
                         {
-                            await Task.Delay(100);
+                            while (_isPaused && _isPlaying && !_jumpRequested && !token.IsCancellationRequested)
+                            {
+                                await Task.Delay(100, token);
+                            }
                         }
-                        if (!_isPlaying) break;
-                        if (_jumpRequested) continue;
+                        catch (OperationCanceledException)
+                        {
+                            break;
+                        }
+                        if (!_isPlaying || token.IsCancellationRequested) break;
+                        // Al reanudar tras una pausa, reiniciar el mismo segmento en el que se quedó
+                        continue;
                     }
 
                     _currentSegmentIndex++;
@@ -837,7 +887,11 @@ namespace VnEmoteVoice.Console
             }
             finally
             {
-                ResetToNeutralState();
+                _voiceManager.StopAudio();
+                if (ReferenceEquals(_playbackCts, sessionCts))
+                {
+                    ResetToNeutralState();
+                }
                 CleanupTempSegmentFiles();
             }
         }
@@ -847,6 +901,9 @@ namespace VnEmoteVoice.Console
             _isHighlighting = true;
             bool wasUndo = RtbInput.IsUndoEnabled;
             RtbInput.IsUndoEnabled = false;
+            var svBefore = FindVisualChild<ScrollViewer>(RtbInput);
+            double savedScrollOffset = svBefore?.VerticalOffset ?? 0;
+
             try
             {
                 RtbInput.Document.Blocks.Clear();
@@ -884,8 +941,24 @@ namespace VnEmoteVoice.Console
 
                 RtbInput.Document.Blocks.Add(p);
 
-                // Desplazar automáticamente el scroll hacia el segmento activo
-                ScrollActiveSegmentIntoView(activeIndex);
+                if (_autoScrollEnabled)
+                {
+                    // Desplazar automáticamente el scroll hacia el segmento activo
+                    ScrollActiveSegmentIntoView(activeIndex);
+                }
+                else if (svBefore != null)
+                {
+                    // Si el seguimiento está desactivado, conservar la posición manual del scroll
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        try
+                        {
+                            var svAfter = FindVisualChild<ScrollViewer>(RtbInput);
+                            svAfter?.ScrollToVerticalOffset(savedScrollOffset);
+                        }
+                        catch { }
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }
             }
             finally
             {
@@ -898,8 +971,10 @@ namespace VnEmoteVoice.Console
         /// Asegura que el segmento resaltado activo quede completamente visible en el RichTextBox,
         /// moviendo el scroll automáticamente si el texto se encuentra fuera del viewport.
         /// </summary>
-        private void ScrollActiveSegmentIntoView(int activeIndex)
+        private void ScrollActiveSegmentIntoView(int activeIndex, bool force = false)
         {
+            if (!force && !_autoScrollEnabled) return;
+
             Dispatcher.InvokeAsync(() =>
             {
                 try
@@ -920,7 +995,7 @@ namespace VnEmoteVoice.Console
                         Rect rect = activeRun.ContentStart.GetCharacterRect(LogicalDirection.Forward);
 
                         // Si la posición superior o inferior del texto resaltado está fuera del viewport
-                        if (rect.Top < 15 || rect.Bottom > (sv.ViewportHeight - 25))
+                        if (force || rect.Top < 15 || rect.Bottom > (sv.ViewportHeight - 25))
                         {
                             // Centrar el texto activo en el tercio superior de la vista
                             double targetOffset = sv.VerticalOffset + rect.Top - (sv.ViewportHeight / 3.0);
@@ -1069,29 +1144,23 @@ namespace VnEmoteVoice.Console
                 _voiceManager.PauseAudio();
                 _isPaused = true;
                 BtnPause.Content = "▶";
+                UpdateEditorFooterButtonsState();
             }
             else
             {
-                if (_settingsChangedWhilePaused)
-                {
-                    _settingsChangedWhilePaused = false;
-                    _isPaused = false;
-                    BtnPause.Content = "⏸";
-                    _jumpRequested = true;
-                    _voiceManager.StopAudio();
-                }
-                else
-                {
-                    _voiceManager.ResumeAudio();
-                    _isPaused = false;
-                    BtnPause.Content = "⏸";
-                }
+                // Al reanudar tras una pausa, reiniciar la reproducción en el segmento en el que se quedó
+                _isPaused = false;
+                BtnPause.Content = "⏸";
+                _jumpRequested = true;
+                _voiceManager.StopAudio();
+                UpdateEditorFooterButtonsState();
             }
         }
 
         private void BtnStop_Click(object sender, RoutedEventArgs e)
         {
             _isPlaying = false;
+            _playbackCts?.Cancel();
             _voiceManager.StopAudio();
             ResetToNeutralState();
         }
@@ -1101,7 +1170,6 @@ namespace VnEmoteVoice.Console
             _isPlaying = false;
             _isPaused = false;
             _jumpRequested = false;
-            _settingsChangedWhilePaused = false;
             _sliderDebounceTimer?.Stop();
             _currentSegmentIndex = 0;
 
@@ -1129,9 +1197,90 @@ namespace VnEmoteVoice.Console
                     RtbInput.IsUndoEnabled = wasUndo;
                     _isHighlighting = false;
                 }
+
+                UpdateEditorFooterButtonsState();
             });
 
             CleanupTempSegmentFiles();
+        }
+
+        /// <summary>
+        /// Sincroniza el estado habilitado/deshabilitado de los botones inferiores del panel derecho:
+        /// - Ubicar segmento: solo habilitado cuando el seguimiento automático está desactivado.
+        /// - Liberar memoria y Limpiar texto: solo habilitados cuando no se reproduce ni está en pausa.
+        /// </summary>
+        private void UpdateEditorFooterButtonsState()
+        {
+            bool canModifyOrFree = !_isPlaying && !_isPaused;
+            if (BtnLocateSegment != null) BtnLocateSegment.IsEnabled = !_autoScrollEnabled;
+            if (BtnClearMemory != null) BtnClearMemory.IsEnabled = canModifyOrFree;
+            if (BtnClearText != null) BtnClearText.IsEnabled = canModifyOrFree;
+        }
+
+        private void BtnToggleAutoScroll_Click(object sender, RoutedEventArgs e)
+        {
+            _autoScrollEnabled = BtnToggleAutoScroll?.IsChecked == true;
+            UpdateEditorFooterButtonsState();
+
+            if (_autoScrollEnabled && _isPlaying && _segments.Count > 0 && _currentSegmentIndex < _segments.Count)
+            {
+                ScrollActiveSegmentIntoView(_currentSegmentIndex, force: true);
+            }
+        }
+
+        private void BtnLocateSegment_Click(object sender, RoutedEventArgs e)
+        {
+            if (_autoScrollEnabled) return;
+
+            if (_segments.Count > 0 && _currentSegmentIndex >= 0 && _currentSegmentIndex < _segments.Count)
+            {
+                ScrollActiveSegmentIntoView(_currentSegmentIndex, force: true);
+            }
+        }
+
+        private void BtnClearMemory_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isPlaying || _isPaused) return;
+
+            CleanupTempSegmentFiles();
+            _segments.Clear();
+
+            // Limpiar el historial interno de deshacer (Undo) del RichTextBox sin borrar el texto visible
+            bool wasUndo = RtbInput.IsUndoEnabled;
+            RtbInput.IsUndoEnabled = false;
+            RtbInput.IsUndoEnabled = wasUndo;
+
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            MessageBox.Show(
+                LocalizationManager.GetString("Msg_MemoryFreed"),
+                LocalizationManager.GetString("Msg_SuccessTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
+        private void BtnClearText_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isPlaying || _isPaused) return;
+
+            _isHighlighting = true;
+            bool wasUndo = RtbInput.IsUndoEnabled;
+            RtbInput.IsUndoEnabled = false;
+            try
+            {
+                RtbInput.Document.Blocks.Clear();
+                RtbInput.Document.Blocks.Add(new Paragraph());
+                _fullPlainText = string.Empty;
+                _segments.Clear();
+                UpdateCharCount();
+            }
+            finally
+            {
+                RtbInput.IsUndoEnabled = wasUndo;
+                _isHighlighting = false;
+            }
         }
 
         /// <summary>
@@ -1141,6 +1290,14 @@ namespace VnEmoteVoice.Console
         {
             try
             {
+                if (Directory.Exists(TempAudioDir))
+                {
+                    foreach (var file in Directory.EnumerateFiles(TempAudioDir, "segment_*.wav"))
+                    {
+                        try { File.Delete(file); } catch { }
+                    }
+                }
+
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
                 foreach (var file in Directory.EnumerateFiles(baseDir, "segment_*.wav"))
                 {
@@ -1540,6 +1697,28 @@ namespace VnEmoteVoice.Console
             if (BtnDownloadAudio != null) BtnDownloadAudio.ToolTip = LocalizationManager.GetString("Btn_DownloadAudio_Tooltip");
             if (BtnSegmentedDownload != null) BtnSegmentedDownload.ToolTip = LocalizationManager.GetString("Btn_SegmentedDownload_Tooltip");
 
+            // Botones inferiores del editor de texto
+            if (BtnToggleAutoScroll != null)
+            {
+                BtnToggleAutoScroll.Content = LocalizationManager.GetString("Editor_BtnAutoScroll");
+                BtnToggleAutoScroll.ToolTip = LocalizationManager.GetString("Editor_BtnAutoScroll_Tooltip");
+            }
+            if (BtnLocateSegment != null)
+            {
+                BtnLocateSegment.Content = LocalizationManager.GetString("Editor_BtnLocateSegment");
+                BtnLocateSegment.ToolTip = LocalizationManager.GetString("Editor_BtnLocateSegment_Tooltip");
+            }
+            if (BtnClearMemory != null)
+            {
+                BtnClearMemory.Content = LocalizationManager.GetString("Editor_BtnClearMemory");
+                BtnClearMemory.ToolTip = LocalizationManager.GetString("Editor_BtnClearMemory_Tooltip");
+            }
+            if (BtnClearText != null)
+            {
+                BtnClearText.Content = LocalizationManager.GetString("Editor_BtnClearText");
+                BtnClearText.ToolTip = LocalizationManager.GetString("Editor_BtnClearText_Tooltip");
+            }
+
             UpdateCharCount();
 
             // Actualizar ventana de búsqueda y reemplazo si está abierta
@@ -1862,6 +2041,8 @@ namespace VnEmoteVoice.Console
         {
             try
             {
+                _playbackCts?.Cancel();
+                _playbackCts?.Dispose();
                 _findReplaceWindow?.Close();
             }
             catch { }

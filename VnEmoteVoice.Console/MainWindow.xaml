@@ -564,12 +564,100 @@
             <!-- Panel Derecho: Texto enriquecido con resaltado de segmentos -->
             <Border Grid.Column="1" Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="5">
                 <Grid>
-                    <RichTextBox x:Name="RtbInput" AcceptsReturn="True" Background="Transparent" Foreground="White" BorderThickness="0" FontSize="15" Padding="10" 
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <RichTextBox x:Name="RtbInput" Grid.Row="0" AcceptsReturn="True" Background="Transparent" Foreground="White" BorderThickness="0" FontSize="15" Padding="10" 
                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" UndoLimit="50"
                         TextChanged="RtbInput_TextChanged" PreviewMouseLeftButtonDown="RtbInput_PreviewMouseLeftButtonDown" CaretBrush="White"/>
-                    
-                    <Border Background="#21262d" CornerRadius="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10,0,25,10" Padding="8,4" IsHitTestVisible="False">
-                        <TextBlock x:Name="LblCharCount" Text="303 caracteres" Foreground="#94a3b8" FontSize="12"/>
+
+                    <!-- Barra inferior del editor: 4 botones a la izquierda y contador de caracteres a la derecha -->
+                    <Border Grid.Row="1" BorderBrush="#30363d" BorderThickness="0,1,0,0" Padding="8,7,8,4" Margin="2,4,2,0">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <StackPanel.Resources>
+                                    <Style x:Key="EditorFooterButtonStyle" TargetType="ButtonBase">
+                                        <Setter Property="Background" Value="#21262d"/>
+                                        <Setter Property="Foreground" Value="#cbd5e1"/>
+                                        <Setter Property="BorderBrush" Value="#30363d"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="Height" Value="28"/>
+                                        <Setter Property="Padding" Value="10,0"/>
+                                        <Setter Property="Margin" Value="0,0,8,0"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ButtonBase">
+                                                    <Border x:Name="BtnBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            CornerRadius="5"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#7c3aed"/>
+                                                            <Setter Property="Foreground" Value="White"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter TargetName="BtnBorder" Property="Opacity" Value="0.4"/>
+                                                            <Setter Property="Cursor" Value="Arrow"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource EditorFooterButtonStyle}">
+                                        <Style.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Background" Value="#6d28d9"/>
+                                                <Setter Property="BorderBrush" Value="#8b5cf6"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource EditorFooterButtonStyle}"/>
+                                </StackPanel.Resources>
+
+                                <!-- a. Activar/Desactivar seguimiento del scroll (activado por defecto) -->
+                                <ToggleButton x:Name="BtnToggleAutoScroll"
+                                              Content="📌 Seguimiento"
+                                              IsChecked="True"
+                                              ToolTip="Activar o desactivar el seguimiento automático del scroll al segmento en reproducción"
+                                              Click="BtnToggleAutoScroll_Click"/>
+
+                                <!-- b. Ubicar el scroll en el segmento en reproducción (solo habilitado si seguimiento está desactivado) -->
+                                <Button x:Name="BtnLocateSegment"
+                                        Content="🎯 Ubicar"
+                                        IsEnabled="False"
+                                        ToolTip="Ubicar el scroll en el segmento en reproducción (solo disponible con seguimiento desactivado)"
+                                        Click="BtnLocateSegment_Click"/>
+
+                                <!-- c. Liberar memoria / caché (solo habilitado sin reproducción ni pausa) -->
+                                <Button x:Name="BtnClearMemory"
+                                        Content="🧹 Liberar memoria"
+                                        ToolTip="Liberar memoria caché y archivos temporales (disponible solo en reposo)"
+                                        Click="BtnClearMemory_Click"/>
+
+                                <!-- d. Limpiar texto del editor (solo habilitado sin reproducción ni pausa) -->
+                                <Button x:Name="BtnClearText"
+                                        Content="🗑 Limpiar"
+                                        Margin="0"
+                                        ToolTip="Limpiar todo el texto del editor (disponible solo en reposo)"
+                                        Click="BtnClearText_Click"/>
+                            </StackPanel>
+
+                            <Border Background="#21262d" CornerRadius="6" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,4" IsHitTestVisible="False">
+                                <TextBlock x:Name="LblCharCount" Text="303 caracteres" Foreground="#94a3b8" FontSize="12"/>
+                            </Border>
+                        </Grid>
                     </Border>
                 </Grid>
             </Border>

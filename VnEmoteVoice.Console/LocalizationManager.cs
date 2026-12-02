@@ -113,6 +113,15 @@ namespace VnEmoteVoice.Console
 
                 // Editor de Texto
                 ["Editor_CharCount"] = "{0} caracteres",
+                ["Editor_BtnAutoScroll"] = "📌 Seguimiento",
+                ["Editor_BtnAutoScroll_Tooltip"] = "Activar o desactivar el seguimiento automático del scroll al segmento en reproducción",
+                ["Editor_BtnLocateSegment"] = "🎯 Ubicar",
+                ["Editor_BtnLocateSegment_Tooltip"] = "Ubicar el scroll en el segmento en reproducción (solo disponible con seguimiento desactivado)",
+                ["Editor_BtnClearMemory"] = "🧹 Liberar memoria",
+                ["Editor_BtnClearMemory_Tooltip"] = "Liberar memoria caché y archivos temporales (disponible solo en reposo)",
+                ["Editor_BtnClearText"] = "🗑 Limpiar",
+                ["Editor_BtnClearText_Tooltip"] = "Limpiar todo el texto del editor (disponible solo en reposo)",
+                ["Msg_MemoryFreed"] = "Memoria caché y archivos temporales liberados correctamente.",
                 ["Editor_WelcomeText"] = "Hola. ¡Bienvenido al sistema de conversión de texto a voz! Aquí puedes escribir cualquier texto y convertirlo en audio usando diferentes voces e idiomas disponibles. También, puedes ajustar la velocidad, el tono y el volumen de la voz para personalizar tu experiencia.\n\n¡Escribe algo y pruébalo!",
 
                 // Diálogos y Alertas (MessageBox)
@@ -244,6 +253,15 @@ namespace VnEmoteVoice.Console
 
                 // Text Editor
                 ["Editor_CharCount"] = "{0} characters",
+                ["Editor_BtnAutoScroll"] = "📌 Auto-Scroll",
+                ["Editor_BtnAutoScroll_Tooltip"] = "Toggle automatic scroll tracking for the active segment",
+                ["Editor_BtnLocateSegment"] = "🎯 Locate",
+                ["Editor_BtnLocateSegment_Tooltip"] = "Scroll to the current segment (available only when auto-scroll is disabled)",
+                ["Editor_BtnClearMemory"] = "🧹 Free Memory",
+                ["Editor_BtnClearMemory_Tooltip"] = "Free cached memory and temporary files (available only when stopped)",
+                ["Editor_BtnClearText"] = "🗑 Clear",
+                ["Editor_BtnClearText_Tooltip"] = "Clear all text from the editor (available only when stopped)",
+                ["Msg_MemoryFreed"] = "Cache memory and temporary files have been freed.",
                 ["Editor_WelcomeText"] = "Hello! Welcome to the text-to-speech conversion system! Here you can write any text and turn it into audio using different available voices and languages. You can also adjust speed, pitch, and volume to customize your experience.\n\nType something and give it a try!",
 
                 // Dialogs and Alerts (MessageBox)
@@ -375,6 +393,15 @@ namespace VnEmoteVoice.Console
 
                 // 文本编辑器
                 ["Editor_CharCount"] = "{0} 个字符",
+                ["Editor_BtnAutoScroll"] = "📌 自动跟随",
+                ["Editor_BtnAutoScroll_Tooltip"] = "开启或关闭播放片段的自动滚动跟随",
+                ["Editor_BtnLocateSegment"] = "🎯 定位",
+                ["Editor_BtnLocateSegment_Tooltip"] = "将滚动条定位到当前播放片段（仅在关闭自动跟随时可用）",
+                ["Editor_BtnClearMemory"] = "🧹 释放内存",
+                ["Editor_BtnClearMemory_Tooltip"] = "释放缓存内存和临时文件（仅在未播放且未暂停时可用）",
+                ["Editor_BtnClearText"] = "🗑 清空",
+                ["Editor_BtnClearText_Tooltip"] = "清空编辑器中的所有文本（仅在未播放且未暂停时可用）",
+                ["Msg_MemoryFreed"] = "缓存内存和临时文件已成功释放。",
                 ["Editor_WelcomeText"] = "您好！欢迎使用智能文本转语音（TTS）与情绪表达系统！您可以在此处键入任意文字，并使用多种发音人和语言进行语音合成。您还可以自由调节语速、音调和音量，定制属于您的虚拟角色解说。\n\n立即输入文字开始体验吧！",
 
                 // 对话框与提示信息 (MessageBox)
@@ -506,6 +533,15 @@ namespace VnEmoteVoice.Console
 
                 // Текстовый редактор
                 ["Editor_CharCount"] = "{0} символов",
+                ["Editor_BtnAutoScroll"] = "📌 Слежение",
+                ["Editor_BtnAutoScroll_Tooltip"] = "Включить или отключить автопрокрутку к текущему фрагменту",
+                ["Editor_BtnLocateSegment"] = "🎯 Найти",
+                ["Editor_BtnLocateSegment_Tooltip"] = "Перейти к текущему фрагменту (доступно только при отключенном слежении)",
+                ["Editor_BtnClearMemory"] = "🧹 Очистить память",
+                ["Editor_BtnClearMemory_Tooltip"] = "Освободить кэш-память и временные файлы (доступно только при остановке)",
+                ["Editor_BtnClearText"] = "🗑 Очистить",
+                ["Editor_BtnClearText_Tooltip"] = "Очистить весь текст редактора (доступно только при остановке)",
+                ["Msg_MemoryFreed"] = "Кэш-память и временные файлы успешно очищены.",
                 ["Editor_WelcomeText"] = "Здравствуйте! Добро пожаловать в систему синтеза речи (TTS) с передачей эмоций! Здесь вы можете ввести любой текст и озвучить его с помощью различных голосов и языков. Вы также можете настроить скорость, высоту тона и громкость для идеального звучания.\n\nНапишите что-нибудь и попробуйте!",
 
                 // Диалоги и оповещения (MessageBox)
