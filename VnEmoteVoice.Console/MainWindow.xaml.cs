@@ -702,6 +702,13 @@ namespace VnEmoteVoice.Console
             {
                 LblCharCount.Text = LocalizationManager.Format("Editor_CharCount", _fullPlainText.Length);
             }
+
+            if (LblEditorPlaceholder != null)
+            {
+                LblEditorPlaceholder.Visibility = string.IsNullOrEmpty(_fullPlainText)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
         }
 
         private async void BtnPlay_Click(object sender, RoutedEventArgs e)
@@ -1697,26 +1704,26 @@ namespace VnEmoteVoice.Console
             if (BtnDownloadAudio != null) BtnDownloadAudio.ToolTip = LocalizationManager.GetString("Btn_DownloadAudio_Tooltip");
             if (BtnSegmentedDownload != null) BtnSegmentedDownload.ToolTip = LocalizationManager.GetString("Btn_SegmentedDownload_Tooltip");
 
-            // Botones inferiores del editor de texto
+            // Botones inferiores del editor de texto (solo tooltips, conservando iconos)
             if (BtnToggleAutoScroll != null)
             {
-                BtnToggleAutoScroll.Content = LocalizationManager.GetString("Editor_BtnAutoScroll");
                 BtnToggleAutoScroll.ToolTip = LocalizationManager.GetString("Editor_BtnAutoScroll_Tooltip");
             }
             if (BtnLocateSegment != null)
             {
-                BtnLocateSegment.Content = LocalizationManager.GetString("Editor_BtnLocateSegment");
                 BtnLocateSegment.ToolTip = LocalizationManager.GetString("Editor_BtnLocateSegment_Tooltip");
             }
             if (BtnClearMemory != null)
             {
-                BtnClearMemory.Content = LocalizationManager.GetString("Editor_BtnClearMemory");
                 BtnClearMemory.ToolTip = LocalizationManager.GetString("Editor_BtnClearMemory_Tooltip");
             }
             if (BtnClearText != null)
             {
-                BtnClearText.Content = LocalizationManager.GetString("Editor_BtnClearText");
                 BtnClearText.ToolTip = LocalizationManager.GetString("Editor_BtnClearText_Tooltip");
+            }
+            if (LblEditorPlaceholder != null)
+            {
+                LblEditorPlaceholder.Text = LocalizationManager.GetString("Editor_Placeholder");
             }
 
             UpdateCharCount();

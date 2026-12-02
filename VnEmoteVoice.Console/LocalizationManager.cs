@@ -122,6 +122,7 @@ namespace VnEmoteVoice.Console
                 ["Editor_BtnClearText"] = "🗑 Limpiar",
                 ["Editor_BtnClearText_Tooltip"] = "Limpiar todo el texto del editor (disponible solo en reposo)",
                 ["Msg_MemoryFreed"] = "Memoria caché y archivos temporales liberados correctamente.",
+                ["Editor_Placeholder"] = "Escribe o pega aquí tu texto para dar voz a tu narrador virtual...\nUsa signos como !, ? o ... para que el sistema detecte emociones y giros dramáticos.",
                 ["Editor_WelcomeText"] = "Hola. ¡Bienvenido al sistema de conversión de texto a voz! Aquí puedes escribir cualquier texto y convertirlo en audio usando diferentes voces e idiomas disponibles. También, puedes ajustar la velocidad, el tono y el volumen de la voz para personalizar tu experiencia.\n\n¡Escribe algo y pruébalo!",
 
                 // Diálogos y Alertas (MessageBox)
@@ -262,6 +263,7 @@ namespace VnEmoteVoice.Console
                 ["Editor_BtnClearText"] = "🗑 Clear",
                 ["Editor_BtnClearText_Tooltip"] = "Clear all text from the editor (available only when stopped)",
                 ["Msg_MemoryFreed"] = "Cache memory and temporary files have been freed.",
+                ["Editor_Placeholder"] = "Type or paste your text here to voice your virtual narrator...\nUse punctuation like !, ? or ... so the system detects emotions and dramatic shifts.",
                 ["Editor_WelcomeText"] = "Hello! Welcome to the text-to-speech conversion system! Here you can write any text and turn it into audio using different available voices and languages. You can also adjust speed, pitch, and volume to customize your experience.\n\nType something and give it a try!",
 
                 // Dialogs and Alerts (MessageBox)
@@ -402,6 +404,7 @@ namespace VnEmoteVoice.Console
                 ["Editor_BtnClearText"] = "🗑 清空",
                 ["Editor_BtnClearText_Tooltip"] = "清空编辑器中的所有文本（仅在未播放且未暂停时可用）",
                 ["Msg_MemoryFreed"] = "缓存内存和临时文件已成功释放。",
+                ["Editor_Placeholder"] = "在此输入或粘贴文本，为您的虚拟解说员配音...\n使用 !、? 或 ... 等标点符号，让系统识别情绪与戏剧性转折。",
                 ["Editor_WelcomeText"] = "您好！欢迎使用智能文本转语音（TTS）与情绪表达系统！您可以在此处键入任意文字，并使用多种发音人和语言进行语音合成。您还可以自由调节语速、音调和音量，定制属于您的虚拟角色解说。\n\n立即输入文字开始体验吧！",
 
                 // 对话框与提示信息 (MessageBox)
@@ -542,6 +545,7 @@ namespace VnEmoteVoice.Console
                 ["Editor_BtnClearText"] = "🗑 Очистить",
                 ["Editor_BtnClearText_Tooltip"] = "Очистить весь текст редактора (доступно только при остановке)",
                 ["Msg_MemoryFreed"] = "Кэш-память и временные файлы успешно очищены.",
+                ["Editor_Placeholder"] = "Введите или вставьте текст здесь, чтобы озвучить виртуального рассказчика...\nИспользуйте знаки !, ? или ..., чтобы система распознала эмоции и драматические переходы.",
                 ["Editor_WelcomeText"] = "Здравствуйте! Добро пожаловать в систему синтеза речи (TTS) с передачей эмоций! Здесь вы можете ввести любой текст и озвучить его с помощью различных голосов и языков. Вы также можете настроить скорость, высоту тона и громкость для идеального звучания.\n\nНапишите что-нибудь и попробуйте!",
 
                 // Диалоги и оповещения (MessageBox)

@@ -562,19 +562,33 @@
             </Border>
 
             <!-- Panel Derecho: Texto enriquecido con resaltado de segmentos -->
-            <Border Grid.Column="1" Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="5">
+            <Border Grid.Column="1" Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="8" Padding="14,10,14,14">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <RichTextBox x:Name="RtbInput" Grid.Row="0" AcceptsReturn="True" Background="Transparent" Foreground="White" BorderThickness="0" FontSize="15" Padding="10" 
-                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" UndoLimit="50"
-                        TextChanged="RtbInput_TextChanged" PreviewMouseLeftButtonDown="RtbInput_PreviewMouseLeftButtonDown" CaretBrush="White"/>
+                    <Grid Grid.Row="0">
+                        <RichTextBox x:Name="RtbInput" AcceptsReturn="True" Background="Transparent" Foreground="White" BorderThickness="0" FontSize="15" Padding="5,6" 
+                            VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" UndoLimit="50"
+                            TextChanged="RtbInput_TextChanged" PreviewMouseLeftButtonDown="RtbInput_PreviewMouseLeftButtonDown" CaretBrush="White"/>
+
+                        <TextBlock x:Name="LblEditorPlaceholder"
+                                   Text="Escribe o pega aquí tu texto para dar voz a tu narrador virtual...&#x0a;Usa signos como !, ? o ... para que el sistema detecte emociones y giros dramáticos."
+                                   Foreground="#64748b"
+                                   FontSize="15"
+                                   Margin="10,8,10,0"
+                                   TextWrapping="Wrap"
+                                   IsHitTestVisible="False"
+                                   Visibility="Collapsed"/>
+                    </Grid>
 
                     <!-- Barra inferior del editor: 4 botones a la izquierda y contador de caracteres a la derecha -->
-                    <Border Grid.Row="1" BorderBrush="#30363d" BorderThickness="0,1,0,0" Padding="8,7,8,4" Margin="2,4,2,0">
+                    <StackPanel Grid.Row="1" Margin="0,10,0,0">
+                        <!-- Línea Divisoria alineada con el panel izquierdo -->
+                        <Border Height="1" Background="#30363d" Margin="0,0,0,14"/>
+
                         <Grid>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <StackPanel.Resources>
@@ -583,11 +597,11 @@
                                         <Setter Property="Foreground" Value="#cbd5e1"/>
                                         <Setter Property="BorderBrush" Value="#30363d"/>
                                         <Setter Property="BorderThickness" Value="1"/>
-                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="FontSize" Value="18"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Height" Value="28"/>
-                                        <Setter Property="Padding" Value="10,0"/>
-                                        <Setter Property="Margin" Value="0,0,8,0"/>
+                                        <Setter Property="Width" Value="76"/>
+                                        <Setter Property="Height" Value="40"/>
+                                        <Setter Property="Margin" Value="0,0,10,0"/>
                                         <Setter Property="Cursor" Value="Hand"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
@@ -596,8 +610,7 @@
                                                             Background="{TemplateBinding Background}"
                                                             BorderBrush="{TemplateBinding BorderBrush}"
                                                             BorderThickness="{TemplateBinding BorderThickness}"
-                                                            CornerRadius="5"
-                                                            Padding="{TemplateBinding Padding}">
+                                                            CornerRadius="6">
                                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
@@ -628,37 +641,37 @@
 
                                 <!-- a. Activar/Desactivar seguimiento del scroll (activado por defecto) -->
                                 <ToggleButton x:Name="BtnToggleAutoScroll"
-                                              Content="📌 Seguimiento"
+                                              Content="📌"
                                               IsChecked="True"
                                               ToolTip="Activar o desactivar el seguimiento automático del scroll al segmento en reproducción"
                                               Click="BtnToggleAutoScroll_Click"/>
 
                                 <!-- b. Ubicar el scroll en el segmento en reproducción (solo habilitado si seguimiento está desactivado) -->
                                 <Button x:Name="BtnLocateSegment"
-                                        Content="🎯 Ubicar"
+                                        Content="🎯"
                                         IsEnabled="False"
                                         ToolTip="Ubicar el scroll en el segmento en reproducción (solo disponible con seguimiento desactivado)"
                                         Click="BtnLocateSegment_Click"/>
 
                                 <!-- c. Liberar memoria / caché (solo habilitado sin reproducción ni pausa) -->
                                 <Button x:Name="BtnClearMemory"
-                                        Content="🧹 Liberar memoria"
+                                        Content="🧹"
                                         ToolTip="Liberar memoria caché y archivos temporales (disponible solo en reposo)"
                                         Click="BtnClearMemory_Click"/>
 
                                 <!-- d. Limpiar texto del editor (solo habilitado sin reproducción ni pausa) -->
                                 <Button x:Name="BtnClearText"
-                                        Content="🗑 Limpiar"
+                                        Content="🗑"
                                         Margin="0"
                                         ToolTip="Limpiar todo el texto del editor (disponible solo en reposo)"
                                         Click="BtnClearText_Click"/>
                             </StackPanel>
 
-                            <Border Background="#21262d" CornerRadius="6" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,4" IsHitTestVisible="False">
+                            <Border Background="#21262d" CornerRadius="6" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,6" IsHitTestVisible="False">
                                 <TextBlock x:Name="LblCharCount" Text="303 caracteres" Foreground="#94a3b8" FontSize="12"/>
                             </Border>
                         </Grid>
-                    </Border>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>
